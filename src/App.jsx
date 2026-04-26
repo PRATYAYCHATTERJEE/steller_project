@@ -1,21 +1,109 @@
 import React, { useState, useRef, useEffect } from "react";
+import { ethers } from "ethers";
 
-// ─── Stellar SDK stubs (swap with real imports from your lib/stellar.js) ───
-const checkConnection = async () => ({ publicKey: "GDKC26VS7K4AXODSXK2552UMDAM6PPCJEX3QIG54QKP62R25JAQD6TIT" });
-const createListing = async (p) => ({ success: true, id: p.id });
-const updateListing = async (p) => ({ success: true, id: p.id });
-const verifyListing = async (p) => ({ success: true, verified: true });
-const deactivateListing = async (p) => ({ success: true, active: false });
-const rateListing = async (p) => ({ success: true, rating: p.rating });
-const getListing = async (id) => ({ id, name: "Stellar Coffee Shop", category: "food", description: "Best coffee in town", contact: "hello@stellarcoffee.io", website: "https://stellarcoffee.io", location: "123 Main St, Blockchain City", is_verified: true, is_active: true, total_rating: 42, rating_count: 9 });
-const listAll = async () => ["biz1", "biz2", "biz3"];
+// ─── Ethers Setup for Nero Chain ───
+const contractAddress = "0x48B95518F0EaF940368b9d0faCd7d70360Fd1B45"; // Deployed to Nero Testnet
+const contractABI = [
+  "function createListing(string _name, string _category, string _description, string _contact, string _website, string _location) returns (uint256)",
+  "function updateListing(uint256 _id, string _name, string _category, string _description, string _contact, string _website, string _location)",
+  "function verifyListing(uint256 _id)",
+  "function deactivateListing(uint256 _id)",
+  "function rateListing(uint256 _id, uint8 _rating)",
+  "function getListing(uint256 _id) view returns (tuple(uint256 id, address owner, string name, string category, string description, string contact, string website, string location, bool isVerified, bool isActive, uint256 totalRating, uint256 ratingCount, uint256 createdAt))",
+  "function getAllListings() view returns (tuple(uint256 id, address owner, string name, string category, string description, string contact, string website, string location, bool isVerified, bool isActive, uint256 totalRating, uint256 ratingCount, uint256 createdAt)[])"
+];
+
+let provider;
+let signer;
+let contract;
+
+const initEthers = async () => {
+  if (window.ethereum) {
+    provider = new ethers.BrowserProvider(window.ethereum);
+    signer = await provider.getSigner();
+    contract = new ethers.Contract(contractAddress, contractABI, signer);
+    return await signer.getAddress();
+  }
+  throw new Error("No crypto wallet found. Please install MetaMask.");
+};
+
+const checkConnection = async () => {
+  try {
+    const address = await initEthers();
+    return { publicKey: address };
+  } catch (err) {
+    console.error(err);
+    return null;
+  }
+};
+
+const createListing = async (p) => {
+  await initEthers();
+  const tx = await contract.createListing(p.name, p.category, p.description, p.contact, p.website, p.location);
+  const receipt = await tx.wait();
+  return { success: true, hash: receipt.hash, msg: "Listing created on Nero Chain!" };
+};
+
+const updateListing = async (p) => {
+  await initEthers();
+  const tx = await contract.updateListing(p.id, p.name, p.category, p.description, p.contact, p.website, p.location);
+  const receipt = await tx.wait();
+  return { success: true, hash: receipt.hash };
+};
+
+const verifyListing = async (p) => {
+  await initEthers();
+  const tx = await contract.verifyListing(p.id);
+  const receipt = await tx.wait();
+  return { success: true, hash: receipt.hash };
+};
+
+const deactivateListing = async (p) => {
+  await initEthers();
+  const tx = await contract.deactivateListing(p.id);
+  const receipt = await tx.wait();
+  return { success: true, hash: receipt.hash };
+};
+
+const rateListing = async (p) => {
+  await initEthers();
+  const tx = await contract.rateListing(p.id, p.rating);
+  const receipt = await tx.wait();
+  return { success: true, hash: receipt.hash };
+};
+
+const getListing = async (id) => {
+  await initEthers();
+  const res = await contract.getListing(id);
+  return {
+    id: res.id.toString(),
+    owner: res.owner,
+    name: res.name,
+    category: res.category,
+    description: res.description,
+    contact: res.contact,
+    website: res.website,
+    location: res.location,
+    is_verified: res.isVerified,
+    is_active: res.isActive,
+    total_rating: res.totalRating.toString(),
+    rating_count: res.ratingCount.toString(),
+    created_at: res.createdAt.toString()
+  };
+};
+
+const listAll = async () => {
+  await initEthers();
+  const res = await contract.getAllListings();
+  return res.map(l => ({ id: l.id.toString(), name: l.name }));
+};
 // ─────────────────────────────────────────────────────────────────────────────
 
-const toOutput = (v) => (typeof v === "string" ? v : JSON.stringify(v, null, 2));
+const toOutput = (v) => (typeof v === "string" ? v : JSON.stringify(v, (key, value) => typeof value === 'bigint' ? value.toString() : value, 2));
 const initialForm = () => ({
-  id: "biz1", owner: "", name: "Stellar Coffee Shop", category: "food",
-  description: "Best coffee in town", contact: "hello@stellarcoffee.io",
-  website: "https://stellarcoffee.io", location: "123 Main St, Blockchain City",
+  id: "0", owner: "", name: "Nero Coffee Shop", category: "food",
+  description: "Best coffee on the chain", contact: "hello@nerocoffee.io",
+  website: "https://nerocoffee.io", location: "123 Main St, Web3 City",
   verifier: "", rater: "", rating: "5",
 });
 
@@ -134,7 +222,7 @@ function Landing({ onEnter }) {
 
         <div className="fade-1" style={{ display: "inline-flex", alignItems: "center", gap: "0.5rem", background: "rgba(234,179,8,0.1)", border: "0.5px solid rgba(234,179,8,0.3)", borderRadius: 20, padding: "0.35rem 1rem 0.35rem 0.6rem", marginBottom: "2rem", animation: "pulseBadge 3s ease infinite, fadeUp 0.7s ease both 0.1s" }}>
           <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#fbbf24", display: "inline-block" }} />
-          <span style={{ fontSize: "0.75rem", color: "#fbbf24", fontFamily: "monospace", letterSpacing: "0.05em" }}>Built on Stellar · Soroban Smart Contracts</span>
+          <span style={{ fontSize: "0.75rem", color: "#fbbf24", fontFamily: "monospace", letterSpacing: "0.05em" }}>Built on Nero Chain · EVM Smart Contracts</span>
         </div>
 
         <h1 className="fade-2" style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(2.4rem, 7vw, 5.5rem)", lineHeight: 1.05, letterSpacing: "-0.02em", marginBottom: "1.5rem", maxWidth: 820 }}>
@@ -146,7 +234,7 @@ function Landing({ onEnter }) {
         </h1>
 
         <p className="fade-3" style={{ fontSize: "clamp(1rem, 2vw, 1.2rem)", color: "#a08b5b", maxWidth: 540, lineHeight: 1.7, marginBottom: "2.5rem" }}>
-          Create, verify, rate, and discover businesses permanently recorded on the Stellar blockchain. No central authority. No takedowns. No gatekeeping.
+          Create, verify, rate, and discover businesses permanently recorded on the Nero blockchain. No central authority. No takedowns. No gatekeeping.
         </p>
 
         <div className="fade-4" style={{ display: "flex", gap: "1rem", flexWrap: "wrap", justifyContent: "center" }}>
@@ -164,21 +252,21 @@ function Landing({ onEnter }) {
             <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#ef4444" }} />
             <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#fbbf24" }} />
             <div style={{ width: 10, height: 10, borderRadius: "50%", background: "#22c55e" }} />
-            <span style={{ fontSize: "0.7rem", color: "#a08b5b", marginLeft: "0.5rem", fontFamily: "monospace" }}>stellar.directory / listing / biz1</span>
+            <span style={{ fontSize: "0.7rem", color: "#a08b5b", marginLeft: "0.5rem", fontFamily: "monospace" }}>nero.directory / listing / 0</span>
           </div>
           <div style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
             <div style={{ width: 48, height: 48, borderRadius: 10, background: "linear-gradient(135deg,#78350f,#ca8a04)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "1.3rem", flexShrink: 0 }}>☕</div>
             <div style={{ flex: 1 }}>
               <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
-                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, color: "#fef9c3" }}>Stellar Coffee Shop</span>
+                <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, color: "#fef9c3" }}>Nero Coffee Shop</span>
                 <span style={{ fontSize: "0.65rem", background: "rgba(34,197,94,0.15)", color: "#86efac", padding: "0.1rem 0.5rem", borderRadius: 20, border: "0.5px solid rgba(34,197,94,0.25)" }}>✓ Verified</span>
               </div>
-              <div style={{ fontSize: "0.8rem", color: "#a08b5b", marginTop: "0.2rem" }}>food · 123 Main St, Blockchain City</div>
+              <div style={{ fontSize: "0.8rem", color: "#a08b5b", marginTop: "0.2rem" }}>food · 123 Main St, Web3 City</div>
               <div style={{ display: "flex", gap: "0.8rem", marginTop: "0.5rem", fontSize: "0.78rem", color: "#a08b5b" }}>
                 <span style={{ color: "#fbbf24" }}>★★★★★</span>
                 <span>4.7 (9 ratings)</span>
                 <span>·</span>
-                <span style={{ color: "#7dd3fc" }}>hello@stellarcoffee.io</span>
+                <span style={{ color: "#7dd3fc" }}>hello@nerocoffee.io</span>
               </div>
             </div>
           </div>
@@ -213,11 +301,11 @@ function Landing({ onEnter }) {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px,1fr))", gap: "1.2rem" }}>
           {[
             { icon: "🔗", title: "Immutable records", body: "Every listing, rating, and verification is stored permanently on-chain. No edits by middlemen, no silent removal." },
-            { icon: "✅", title: "On-chain verification", body: "Any Stellar address can act as a verifier. Verified badge is cryptographically issued — it can't be faked." },
+            { icon: "✅", title: "On-chain verification", body: "Any wallet address can act as a verifier. Verified badge is cryptographically issued — it can't be faked." },
             { icon: "⭐", title: "Tamper-proof ratings", body: "Every rating is a signed transaction. Stars you see reflect real on-chain votes, not a curated average." },
-            { icon: "🔐", title: "Owner-controlled", body: "Only you, the signing keypair, can update or deactivate your listing. No password resets, no account recovery needed." },
-            { icon: "⚡", title: "Near-zero fees", body: "Stellar's sub-cent transaction fees mean creating or updating a listing costs a fraction of a penny." },
-            { icon: "🌐", title: "Permissionless", body: "No sign-up, no approval. Connect Freighter, pay the fee, and your business is live in seconds." },
+            { icon: "🔐", title: "Owner-controlled", body: "Only you, the signing key, can update or deactivate your listing. No password resets, no account recovery needed." },
+            { icon: "⚡", title: "Near-zero fees", body: "Nero Chain's low transaction fees mean creating or updating a listing costs a fraction of a penny." },
+            { icon: "🌐", title: "Permissionless", body: "No sign-up, no approval. Connect MetaMask, pay the fee, and your business is live in seconds." },
           ].map((f, i) => (
             <div key={i} className="feature-card">
               <div style={{ fontSize: "1.6rem", marginBottom: "0.75rem" }}>{f.icon}</div>
@@ -235,7 +323,7 @@ function Landing({ onEnter }) {
           <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 800, fontSize: "clamp(1.8rem,4vw,2.8rem)", color: "#fef9c3", marginBottom: "3rem" }}>From idea to listing in minutes</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px,1fr))", gap: "2rem" }}>
             {[
-              { n: "01", title: "Connect Freighter", body: "Install the Freighter wallet extension and fund it with a small amount of XLM for transaction fees." },
+              { n: "01", title: "Connect Wallet", body: "Connect MetaMask and fund it with a small amount of testnet NERO for transaction fees." },
               { n: "02", title: "Create your listing", body: "Fill in your business details — name, category, contact, location — and sign the transaction." },
               { n: "03", title: "Get discovered", body: "Your listing appears instantly on-chain. Share your ID and let customers find, verify, and rate you." },
             ].map((s, i) => (
@@ -261,7 +349,7 @@ function Landing({ onEnter }) {
       {/* ── Footer ── */}
       <footer style={{ padding: "1.5rem 2.5rem", borderTop: "0.5px solid rgba(234,179,8,0.1)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.75rem" }}>
         <span style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: "0.85rem", color: "#fef9c3" }}>BizDir</span>
-        <span style={{ fontSize: "0.78rem", color: "#a08b5b", fontFamily: "monospace" }}>Soroban Project 16 · Stellar Testnet · Contract: CCMWSN…6YDPK</span>
+        <span style={{ fontSize: "0.78rem", color: "#a08b5b", fontFamily: "monospace" }}>Nero Chain App · Testnet · EVM Compatible</span>
       </footer>
     </div>
   );
@@ -331,8 +419,8 @@ export default function App() {
     return user ? `Connected: ${user.publicKey}` : "No wallet found";
   });
 
-  const onCreate = act("create", "Listing created", () => createListing({ id: form.id.trim(), owner: form.owner.trim(), name: form.name.trim(), category: form.category.trim(), description: form.description.trim(), contact: form.contact.trim(), website: form.website.trim(), location: form.location.trim() }));
-  const onUpdate = act("update", "Listing updated", () => updateListing({ id: form.id.trim(), owner: form.owner.trim(), name: form.name.trim(), description: form.description.trim(), contact: form.contact.trim(), website: form.website.trim() }));
+  const onCreate = act("create", "Listing created", () => createListing({ owner: form.owner.trim(), name: form.name.trim(), category: form.category.trim(), description: form.description.trim(), contact: form.contact.trim(), website: form.website.trim(), location: form.location.trim() }));
+  const onUpdate = act("update", "Listing updated", () => updateListing({ id: form.id.trim(), owner: form.owner.trim(), name: form.name.trim(), category: form.category.trim(), description: form.description.trim(), contact: form.contact.trim(), website: form.website.trim(), location: form.location.trim() }));
   const onVerify = act("verify", "Listing verified", () => verifyListing({ id: form.id.trim(), verifier: form.verifier.trim() || form.owner.trim() }));
   const onRate = act("rate", "Rating submitted", () => rateListing({ id: form.id.trim(), rater: form.rater.trim() || form.owner.trim(), rating: form.rating.trim() }));
   const onGet = act("get", "Listing fetched", () => getListing(form.id.trim()));
@@ -421,7 +509,7 @@ export default function App() {
             )}
           </div>
           <button onClick={onConnect} disabled={isBusy} className={`app-btn btn-secondary ${loadingAction === "connect" ? "btn-loading" : ""}`} style={{ padding: "0.45rem 1rem", fontSize: "0.75rem" }}>
-            {isConnected ? "Reconnect" : "Connect Freighter"}
+            {isConnected ? "Reconnect" : "Connect Wallet"}
           </button>
         </div>
       </header>
@@ -433,7 +521,7 @@ export default function App() {
         <div style={{ marginBottom: "1.5rem", background: "rgba(234,179,8,0.04)", border: "0.5px solid rgba(234,179,8,0.2)", borderRadius: 12, padding: "1rem 1.2rem", display: "flex", alignItems: "center", gap: "1.2rem", flexWrap: "wrap" }}>
           <div style={{ flex: 1, minWidth: 180 }}>
             <label className="app-label" htmlFor="global-id">Active Listing ID</label>
-            <input id="global-id" name="id" value={form.id} onChange={setField} className="app-input" placeholder="e.g. biz1" />
+            <input id="global-id" name="id" value={form.id} onChange={setField} className="app-input" placeholder="e.g. 0" />
           </div>
           <div style={{ display: "flex", gap: "0.5rem", paddingTop: "1.35rem" }}>
             <button onClick={onGet} disabled={isBusy} className={`app-btn btn-secondary ${loadingAction === "get" ? "btn-loading" : ""}`}>Fetch</button>
@@ -453,11 +541,11 @@ export default function App() {
           <div className="app-card" style={{ padding: "1.6rem" }}>
             <div style={{ marginBottom: "1.4rem" }}>
               <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: "1rem", color: "#fef9c3", marginBottom: "0.2rem" }}>Register a business listing</h2>
-              <p style={{ fontSize: "0.82rem", color: "#a08b5b" }}>Creates an on-chain record signed by your wallet. Takes ~5 seconds.</p>
+              <p style={{ fontSize: "0.82rem", color: "#a08b5b" }}>Creates an on-chain record signed by your wallet. Takes a few seconds.</p>
             </div>
             <div className="form-grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem" }}>
               {[
-                { id: "owner", label: "Owner Address", placeholder: "G…", helper: "Auto-fills on wallet connect", full: true },
+                { id: "owner", label: "Owner Address", placeholder: "0x…", helper: "Auto-fills on wallet connect", full: true },
                 { id: "name", label: "Business Name", placeholder: "Acme Corp" },
                 { id: "category", label: "Category", placeholder: "food, retail, tech…", helper: "Used as a Symbol on-chain" },
                 { id: "contact", label: "Contact", placeholder: "hello@example.com" },
@@ -501,7 +589,7 @@ export default function App() {
               </div>
               <p style={{ fontSize: "0.78rem", color: "#a08b5b", marginBottom: "0.75rem" }}>Grants a verified badge, stored on-chain against your signer address.</p>
               <label className="app-label" htmlFor="verifier">Verifier Address</label>
-              <input id="verifier" name="verifier" value={form.verifier} onChange={setField} className="app-input" placeholder="G… (defaults to owner)" style={{ marginBottom: "0.75rem" }} />
+              <input id="verifier" name="verifier" value={form.verifier} onChange={setField} className="app-input" placeholder="0x… (defaults to owner)" style={{ marginBottom: "0.75rem" }} />
               <button onClick={onVerify} disabled={isBusy} className={`app-btn btn-primary ${loadingAction === "verify" ? "btn-loading" : ""}`}>Sign & Verify</button>
             </div>
 
@@ -513,7 +601,7 @@ export default function App() {
               </div>
               <p style={{ fontSize: "0.78rem", color: "#a08b5b", marginBottom: "0.75rem" }}>Submit a 1–5 star rating. Each rating is a signed on-chain transaction.</p>
               <label className="app-label" htmlFor="rater">Rater Address</label>
-              <input id="rater" name="rater" value={form.rater} onChange={setField} className="app-input" placeholder="G… (defaults to owner)" style={{ marginBottom: "0.75rem" }} />
+              <input id="rater" name="rater" value={form.rater} onChange={setField} className="app-input" placeholder="0x… (defaults to owner)" style={{ marginBottom: "0.75rem" }} />
               <div style={{ display: "flex", gap: "0.3rem", marginBottom: "1rem" }}>
                 {[1, 2, 3, 4, 5].map((s) => (
                   <span key={s} className={`star ${s <= ratingNum ? "filled" : ""}`} onClick={() => setForm((p) => ({ ...p, rating: String(s) }))}>★</span>
@@ -543,7 +631,7 @@ export default function App() {
           <div className="app-card" style={{ padding: "1.6rem" }}>
             <div style={{ marginBottom: "1.4rem" }}>
               <h2 style={{ fontFamily: "Syne, sans-serif", fontWeight: 700, fontSize: "1rem", color: "#fef9c3", marginBottom: "0.2rem" }}>Browse directory</h2>
-              <p style={{ fontSize: "0.82rem", color: "#a08b5b" }}>Read-only queries — no wallet required, no fees, instant results.</p>
+              <p style={{ fontSize: "0.82rem", color: "#a08b5b" }}>Read-only queries — no wallet transaction fee required.</p>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem" }}>
               {[
