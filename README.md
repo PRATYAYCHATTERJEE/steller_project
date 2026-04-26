@@ -1,167 +1,107 @@
-# Mysteller - Stellar Business Listing dApp
+<div align="center">
+  <img src="assets/logo.png" alt="BizDir Logo" width="200"/>
+  <h1>BizDir - Decentralized Business Directory</h1>
+  <p>A Web3 application built on the Nero Chain for permanently recording and retrieving business listings on the blockchain.</p>
+</div>
 
+---
 
-![screenshot](./public/Screenshot1.png)
-![screenshot](./public/Screenshot2.png)
-![screenshot](./public/Screenshot3.png)
+## 📖 Overview
+**BizDir** is a fully decentralized, unstoppable business directory. It allows anyone to register a business, claim their namespace, and make their organization discoverable without relying on centralized gatekeepers. By utilizing **EVM Smart Contracts on the Nero Chain**, every business listing is immutable, transparent, and globally accessible.
 
- Contract address= "CCMWSNZGJGXPN6AGLYOXSXT6CUDABXRPWY54OOY3GTSEKNDBYNU6YDPK"
+## ✨ Features
+- **Decentralized Registration**: Create new business listings directly on the blockchain.
+- **Immutable Records**: Data such as Name, Category, Location, and Contact info is stored permanently.
+- **Verification System**: Businesses can earn a verified status (badge) on-chain.
+- **Rating Mechanism**: Community-driven ratings (1-5 scale) mapped to individual listings.
+- **Web3 Integration**: Seamless connection with MetaMask for signing transactions.
+- **Rich Aesthetics**: A modern, dark-themed, highly responsive UI with glassmorphism effects.
 
+---
 
-A decentralized application for creating, managing, and verifying business listings on the Stellar blockchain. Built with React, Vite, and Soroban smart contracts.
+## 🎥 Application Demo
+See the application in action!
 
-## 🌟 Features
+![Application Demo](assets/demo.webp)
 
-- **Create Listings**: Submit new business listings to the blockchain with details like name, category, location, and contact info
-- **Manage Listings**: Update or deactivate your business listings
-- **Verify Listings**: Mark listings as verified to build trust
-- **Browse & Search**: Discover all registered businesses with verified status
-- **Rating System**: Rate and review businesses on the platform
-- **Wallet Integration**: Seamless Stellar Freighter wallet connection
-- **Beautiful UI**: Animated starfield background and responsive design
+*(The above recording shows the initial load and the sleek UI of the decentralized directory).*
 
-## 🏗️ Project Structure
+---
 
-```
-my-stellar-app/
-├── src/                          # React frontend
-│   ├── App.jsx                   # Main application component
-│   ├── main.jsx                  # React entry point
-│   ├── App.css                   # Styling
-│   └── index.css
-├── lib/
-│   └── stellar.js                # Stellar SDK wrapper & blockchain interactions
-├── contract/                     # Soroban smart contract (Rust)
-│   ├── contracts/
-│   │   └── hello-world/          # Smart contract for business listings
-│   │       └── src/
-│   │           ├── lib.rs        # Contract logic
-│   │           └── test.rs       # Contract tests
-│   └── Cargo.toml
-├── public/                       # Static assets
-├── package.json                  # Node dependencies
-├── vite.config.js               # Vite configuration
-└── eslint.config.js             # ESLint configuration
-```
+## 🛠 Tech Stack
+- **Frontend**: React (Vite), Vanilla CSS (Custom modern UI).
+- **Web3 Integration**: `ethers.js` (v6) for blockchain interactions.
+- **Smart Contracts**: Solidity (`^0.8.24`).
+- **Development Environment**: Hardhat & Hardhat Ignition.
+- **Network**: Nero Chain (Testnet & Local Node).
+
+---
 
 ## 🚀 Getting Started
 
+Follow these steps to set up the project locally for development and testing.
+
 ### Prerequisites
+- [Node.js](https://nodejs.org/) (v18+)
+- [MetaMask](https://metamask.io/) browser extension
 
-- Node.js (v18 or higher)
-- npm or yarn
-- Stellar Freighter wallet (browser extension)
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd my-stellar-app
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Configure Stellar Network**
-   - Update the `CONTRACT_ID` in `lib/stellar.js` with your deployed contract address
-   - Set the `DEMO_ADDR` to your test account address
-   Contract address= "CCMWSNZGJGXPN6AGLYOXSXT6CUDABXRPWY54OOY3GTSEKNDBYNU6YDPK"
-
-4. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-   The app will be available at `http://localhost:5173`
-
-## 📦 Available Commands
-
-- `npm run dev` - Start the development server with hot module reloading
-- `npm run build` - Build for production (output in `dist/`)
-- `npm run preview` - Preview production build
-- `npm run lint` - Run ESLint to check code quality
-
-## 🧠 How It Works
-
-### Frontend (React + Vite)
-The frontend provides three main tabs:
-
-1. **Create Tab**: Form to submit a new business listing
-2. **Manage Tab**: View and update existing listings
-3. **Browse Tab**: Search and view all registered businesses
-
-### Blockchain Integration (Stellar SDK)
-`lib/stellar.js` handles all blockchain interactions:
-- Connect to Stellar Freighter wallet
-- Call smart contract methods for CRUD operations
-- Sign and submit transactions to Soroban testnet
-- Handle transaction confirmation and error handling
-
-### Smart Contract (Soroban/Rust)
-Located in `contract/contracts/hello-world/`, manages:
-- Business listing data storage
-- Owner verification
-- Verification status
-- Rating aggregation
-
-## 🔗 Stellar Network Configuration
-
-- **Network**: Stellar Testnet
-- **RPC Endpoint**: `https://soroban-testnet.stellar.org`
-- **Wallet**: Freighter API integration
-
-## 📝 Environment Setup
-
-To deploy the smart contract:
-
+### 1. Clone & Install
+Clone the repository and install the dependencies:
 ```bash
-cd contract/contracts/hello-world
-make build    # Build the Rust contract
-make test     # Run contract tests
+git clone https://github.com/PRATYAYCHATTERJEE/steller_project.git
+cd steller_project
+npm install
 ```
 
-## 🛠️ Tech Stack
+### 2. Environment Variables
+Create a `.env` file in the root directory and add your wallet's private key (do **NOT** use your mainnet wallet, use a test wallet):
+```env
+PRIVATE_KEY="your_wallet_private_key_here"
+```
 
-- **Frontend**: React 19, Vite 8
-- **Blockchain**: Stellar SDK, Freighter API
-- **Smart Contracts**: Soroban (Rust)
-- **Build**: Vite
-- **Linting**: ESLint 9
-- **Styling**: CSS3 with animations
+### 3. Local Blockchain (Optional but recommended)
+If you don't have testnet funds, you can run a local blockchain:
+```bash
+# Start the local Hardhat node in a separate terminal
+npx hardhat node
+```
 
-## 📚 Dependencies
+### 4. Deploying the Smart Contract
+Deploy the contract to your desired network.
 
-### Core
-- `@stellar/stellar-sdk` - Stellar blockchain SDK
-- `@stellar/freighter-api` - Wallet integration
-- `react` - UI framework
-- `react-dom` - React renderer
+**Deploy to Localhost:**
+```bash
+npx hardhat ignition deploy ignition/modules/DirectoryListing.cjs --network localhost
+```
 
-### Development
-- `vite` - Build tool and dev server
-- `@vitejs/plugin-react` - React optimization
-- `eslint` - Code linting
+**Deploy to Nero Testnet:**
+*(Ensure your wallet has Testnet NERO funds first)*
+```bash
+npx hardhat ignition deploy ignition/modules/DirectoryListing.cjs --network neroTestnet
+```
 
-## 🤝 Contributing
+**Update the Frontend:**
+Copy the deployed contract address output from the terminal and update `src/App.jsx` (around line 5):
+```javascript
+const contractAddress = "0xYourDeployedContractAddressHere";
+```
 
-1. Create a feature branch (`git checkout -b feature/amazing-feature`)
-2. Commit your changes (`git commit -m 'Add amazing feature'`)
-3. Push to the branch (`git push origin feature/amazing-feature`)
-4. Open a Pull Request
+### 5. Run the Application
+Start the Vite development server:
+```bash
+npm run dev
+```
+Navigate to `http://localhost:5173/` in your browser.
 
-## ⚠️ Known Issues
+---
 
-- High severity npm vulnerability detected - run `npm audit fix` to address
+## 📚 How to Use
+1. **Connect Wallet**: Click the "Connect Wallet" or "Launch App" button to link your MetaMask. Ensure you are on the correct network (Localhost 8545 or Nero Testnet).
+2. **Create a Listing**: Go to the "Create" tab, fill out your business details, and click "Create Listing". Approve the transaction in MetaMask.
+3. **View Listings**: Go to the "Browse" tab to see all registered businesses pulled directly from the smart contract.
+4. **Manage**: Use the "Manage" tab to search for a specific listing ID and perform updates or rate the business.
 
-## 📖 Resources
+---
 
-- [Stellar Documentation](https://developers.stellar.org)
-- [Soroban Smart Contracts](https://soroban.stellar.org)
-- [React Documentation](https://react.dev)
-- [Vite Documentation](https://vitejs.dev)
-
-## 📄 License
-
-This project is open source and available under the MIT License.
+## 📝 License
+This project is open-source and available under the MIT License.
